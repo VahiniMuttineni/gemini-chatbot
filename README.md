@@ -1,61 +1,85 @@
-<a href="https://chat.vercel.ai/">
-  <img alt="Next.js 14 and App Router-ready AI chatbot." src="app/(chat)/opengraph-image.png">
-  <h1 align="center">Next.js Gemini Chatbot</h1>
-</a>
+# Gemini Chatbot
 
-<p align="center">
-  An Open-Source AI Chatbot Template Built With Next.js and the AI SDK by Vercel.
-</p>
+A full-stack AI chatbot web application built with **Next.js 15 (App Router)**, **Vercel AI SDK**, **Google Gemini**, **PostgreSQL (Drizzle ORM)**, and **NextAuth**.
 
-<p align="center">
-  <a href="#features"><strong>Features</strong></a> ·
-  <a href="#model-providers"><strong>Model Providers</strong></a> ·
-  <a href="#deploy-your-own"><strong>Deploy Your Own</strong></a> ·
-  <a href="#running-locally"><strong>Running locally</strong></a>
-</p>
-<br/>
+---
 
-## Features
+## What It Does
 
-- [Next.js](https://nextjs.org) App Router
-  - Advanced routing for seamless navigation and performance
-  - React Server Components (RSCs) and Server Actions for server-side rendering and increased performance
-- [AI SDK](https://sdk.vercel.ai/docs)
-  - Unified API for generating text, structured objects, and tool calls with LLMs
-  - Hooks for building dynamic chat and generative user interfaces
-  - Supports Google (default), OpenAI, Anthropic, Cohere, and other model providers
-- [shadcn/ui](https://ui.shadcn.com)
-  - Styling with [Tailwind CSS](https://tailwindcss.com)
-  - Component primitives from [Radix UI](https://radix-ui.com) for accessibility and flexibility
-- Data Persistence
-  - [Vercel Postgres powered by Neon](https://vercel.com/storage/postgres) for saving chat history and user data
-  - [Vercel Blob](https://vercel.com/storage/blob) for efficient object storage
-- [NextAuth.js](https://github.com/nextauthjs/next-auth)
-  - Simple and secure authentication
+- **General-Purpose Conversational AI**: Streams responses in real time from Google Gemini (`streamText` on the server + `useChat` on the client) with full Markdown rendering.
+- **Chat UI**: Human messages aligned on the right and assistant responses on the left, with light/dark theme switching.
+- **File Uploads & Multimodal Input**: Supports attaching **JPEG**, **PNG**, and **PDF** files (up to 5 MB) so Gemini can read images and documents directly. Uses Vercel Blob when configured or automatically falls back to base64 `data:` URLs locally.
+- **Interactive Tools & Generative UI**:
+  - **Weather**: Fetches current weather and forecasts from Open-Meteo (`getWeather`).
+  - **Flight Assistant Flow**: Supports flight search (`searchFlights`), flight status (`displayFlightStatus`), interactive seat selection (`selectSeats`), reservation creation (`createReservation`), payment authorization/verification (`authorizePayment`, `verifyPayment`), and boarding pass rendering (`displayBoardingPass`).
+- **Authentication & Chat History**: Email/password registration and login (`next-auth` + `bcrypt-ts`), with persistent per-user chats and reservations stored in PostgreSQL and accessible from a slide-out history sidebar.
 
-## Model Providers
+---
 
-This template ships with Google Gemini `gemini-1.5-pro` models as the default. However, with the [AI SDK](https://sdk.vercel.ai/docs), you can switch LLM providers to [OpenAI](https://openai.com), [Anthropic](https://anthropic.com), [Cohere](https://cohere.com/), and [many more](https://sdk.vercel.ai/providers/ai-sdk-providers) with just a few lines of code.
+## Features & Tech Stack
 
-## Deploy Your Own
+- **Framework**: Next.js 15 (`next dev --turbo`), React 19, TypeScript
+- **AI & Streaming**: Vercel AI SDK (`ai@3.4.9`), `@ai-sdk/google`, `streamdown`
+  - Uses `gemini-3.1-flash-lite` by default with automatic failover across `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite-preview`, and `gemini-flash-lite-latest` on `429`/`5xx` responses or stalled headers, plus `thoughtSignature` compatibility for multi-step tool calls.
+- **Database**: PostgreSQL with Drizzle ORM (`User`, `Chat`, and `Reservation` tables)
+- **Authentication**: NextAuth v5 beta (Credentials provider with `bcrypt-ts`)
+- **UI**: Tailwind CSS, Radix UI / shadcn/ui, Framer Motion, Sonner toasts
 
-You can deploy your own version of the Next.js AI Chatbot to Vercel with one click:
+---
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fvercel-labs%2Fgemini-chatbot&env=AUTH_SECRET,GOOGLE_GENERATIVE_AI_API_KEY&envDescription=Learn%20more%20about%20how%20to%20get%20the%20API%20Keys%20for%20the%20application&envLink=https%3A%2F%2Fgithub.com%2Fvercel-labs%2Fgemini-chatbot%2Fblob%2Fmain%2F.env.example&demo-title=Next.js%20Gemini%20Chatbot&demo-description=An%20Open-Source%20AI%20Chatbot%20Template%20Built%20With%20Next.js%20and%20the%20AI%20SDK%20by%20Vercel.&demo-url=https%3A%2F%2Fgemini.vercel.ai&stores=[{%22type%22:%22postgres%22},{%22type%22:%22blob%22}])
+## Requirements
 
-## Running locally
+- **Node.js** `20+` and **pnpm**
+- **Google Gemini API Key** (`GOOGLE_GENERATIVE_AI_API_KEY`)
+- **PostgreSQL Database URL** (`POSTGRES_URL`) — e.g., Neon or Vercel Postgres (note: `db/queries.ts` connects with `?sslmode=require`)
+- **Auth Secret** (`AUTH_SECRET`) — random 32-byte base64 string for NextAuth
+- **Optional — Vercel Blob Token** (`BLOB_READ_WRITE_TOKEN`) — only needed if you want uploaded files stored in Vercel Blob instead of the built-in local base64 `data:` URL fallback
 
-You will need to use the environment variables [defined in `.env.example`](.env.example) to run Next.js AI Chatbot. It's recommended you use [Vercel Environment Variables](https://vercel.com/docs/projects/environment-variables) for this, but a `.env` file is all that is necessary.
+---
 
-> Note: You should not commit your `.env` file or it will expose secrets that will allow others to control access to your various Google Cloud and authentication provider accounts.
+## How to Run Locally
 
-1. Install Vercel CLI: `npm i -g vercel`
-2. Link local instance with Vercel and GitHub accounts (creates `.vercel` directory): `vercel link`
-3. Download your environment variables: `vercel env pull`
-
+### 1. Install dependencies
 ```bash
 pnpm install
+```
+
+### 2. Configure environment variables
+Create a `.env.local` file in the project root (used by Next.js, `db/migrate.ts`, and `drizzle.config.ts`; `.env.example` can be used as a reference):
+
+```env
+GOOGLE_GENERATIVE_AI_API_KEY=your_gemini_api_key
+AUTH_SECRET=your_random_base64_secret
+POSTGRES_URL=postgresql://user:password@host/dbname?sslmode=require
+
+# Optional: omit to use the built-in local base64 fallback for uploads
+# BLOB_READ_WRITE_TOKEN=your_vercel_blob_token
+```
+
+You can generate `AUTH_SECRET` with:
+```bash
+openssl rand -base64 32
+```
+
+### 3. Run database migrations
+```bash
+pnpm exec tsx db/migrate
+```
+
+### 4. Start the development server
+```bash
 pnpm dev
 ```
 
-Your app template should now be running on [localhost:3000](http://localhost:3000/).
+Open [http://localhost:3000](http://localhost:3000) in your browser, register an account, and start chatting.
+
+---
+
+## Available Scripts
+
+| Command | Description |
+| --- | --- |
+| `pnpm dev` | Start the Next.js development server with Turbopack |
+| `pnpm build` | Run Drizzle migrations (`tsx db/migrate`) and build for production |
+| `pnpm start` | Start the production server |
+| `pnpm lint` | Run ESLint via `next lint` |
